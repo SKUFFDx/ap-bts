@@ -196,23 +196,46 @@ INFO: Security Configuration Assessment scan finished. Duration: 24 seconds.
 
 Les journaux montraient aussi le démarrage de la surveillance d'intégrité des fichiers (**FIM**) et du module **syscollector**.
 
-## 4. Ajout de nouvelles machines / sources supervisées (mise à jour du 29 octobre 2026)
+## 4. Supervision supplémentaire : Active Directory et Debian (29 octobre 2026)
 
-L'utilisateur a indiqué avoir également **ajouté son environnement Active Directory (AD)** et **un système / utilisateur Debian** à Wazuh, en complément du poste Windows déjà documenté.
+En complément du poste Windows initial, **l'utilisateur a installé des agents Wazuh** sur :
 
-| Élément ajouté | Information disponible | Vérification restante |
-|---|---|---|
-| Active Directory (AD) | Ajout signalé par l'utilisateur | Préciser s'il s'agit d'un contrôleur de domaine Windows supervisé par agent, de la collecte de journaux AD, ou d'une autre intégration ; relever le nom de l'hôte et son état dans Wazuh |
-| Debian (« Debian user ») | Ajout signalé par l'utilisateur | Préciser s'il s'agit d'un agent sur une machine Debian ou de la surveillance d'un compte utilisateur Debian ; relever l'identifiant et l'état de l'agent si applicable |
+- **Le serveur Windows hébergeant Active Directory (AD)**, pour le superviser depuis le Dashboard Wazuh.
+- **Une machine Debian**, également équipée d'un agent Wazuh pour la supervision depuis le Dashboard.
 
-### Éléments à compléter pour une documentation reproductible
+Ces deux installations ont été confirmées par l'utilisateur. Il s'agit bien **d'agents Wazuh installés sur les machines**, et non de simples comptes utilisateurs ajoutés à l'interface.
 
-- Méthode de déploiement / d'enrôlement de chaque agent ou source, et adresse du manager utilisée.
-- Configuration de la collecte de journaux Active Directory, **si elle a été configurée**.
-- Configuration de la supervision Debian, **si elle a été configurée**.
-- Captures d'écran de la liste des agents et des événements pertinents, après masquage des données sensibles.
+### Fonctionnement
 
-**Note de traçabilité :** les commandes d'installation, paramètres, captures et états de connexion de ces deux nouveaux éléments n'ont pas été fournis dans cette conversation. Leur ajout est déclaré par l'utilisateur, mais aucune procédure technique ou statut « Active » n'est inventé.
+Chaque agent collecte les informations et événements configurés sur son hôte et les transmet au **Wazuh Manager**. Le Dashboard centralise la consultation des agents, alertes et données de sécurité. Pour le contrôleur de domaine AD, la présence d'un agent ne prouve pas à elle seule que tous les journaux spécifiques à Active Directory sont collectés : cela dépend de sa configuration.
+
+### Contrôles utiles
+
+Sur le **serveur Debian hébergeant le manager** :
+
+```bash
+/var/ossec/bin/agent_control -l
+```
+
+Sur la **machine Debian supervisée** :
+
+```bash
+sudo systemctl status wazuh-agent --no-pager
+```
+
+Sur le **serveur Windows AD** (PowerShell administrateur) :
+
+```powershell
+Get-Service -Name WazuhSvc
+```
+
+Dans le **Dashboard Wazuh**, ouvrir la liste des agents et contrôler que les hôtes AD et Debian apparaissent avec le statut **Active**.
+
+### Preuves et détails à compléter
+
+Les commandes exactes d'installation et d'enrôlement, les noms d'hôtes, les versions, les identifiants d'agents et les captures de ces deux nouveaux systèmes n'ont pas été fournis. Leur installation est donc documentée comme **déclarée par l'utilisateur** ; leur statut effectif dans le Dashboard reste **à confirmer par capture ou commande**.
+
+Captures recommandées : liste des agents montrant les machines Windows AD et Debian, page de détails de chaque agent et, si configurés, exemples d'événements collectés. Masquer toute information sensible avant publication.
 
 ## 5. Résultat final
 
