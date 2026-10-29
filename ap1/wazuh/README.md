@@ -196,7 +196,25 @@ INFO: Security Configuration Assessment scan finished. Duration: 24 seconds.
 
 Les journaux montraient aussi le démarrage de la surveillance d'intégrité des fichiers (**FIM**) et du module **syscollector**.
 
-## 4. Résultat final
+## 4. Ajout de nouvelles machines / sources supervisées (mise à jour du 29 octobre 2026)
+
+L'utilisateur a indiqué avoir également **ajouté son environnement Active Directory (AD)** et **un système / utilisateur Debian** à Wazuh, en complément du poste Windows déjà documenté.
+
+| Élément ajouté | Information disponible | Vérification restante |
+|---|---|---|
+| Active Directory (AD) | Ajout signalé par l'utilisateur | Préciser s'il s'agit d'un contrôleur de domaine Windows supervisé par agent, de la collecte de journaux AD, ou d'une autre intégration ; relever le nom de l'hôte et son état dans Wazuh |
+| Debian (« Debian user ») | Ajout signalé par l'utilisateur | Préciser s'il s'agit d'un agent sur une machine Debian ou de la surveillance d'un compte utilisateur Debian ; relever l'identifiant et l'état de l'agent si applicable |
+
+### Éléments à compléter pour une documentation reproductible
+
+- Méthode de déploiement / d'enrôlement de chaque agent ou source, et adresse du manager utilisée.
+- Configuration de la collecte de journaux Active Directory, **si elle a été configurée**.
+- Configuration de la supervision Debian, **si elle a été configurée**.
+- Captures d'écran de la liste des agents et des événements pertinents, après masquage des données sensibles.
+
+**Note de traçabilité :** les commandes d'installation, paramètres, captures et états de connexion de ces deux nouveaux éléments n'ont pas été fournis dans cette conversation. Leur ajout est déclaré par l'utilisateur, mais aucune procédure technique ou statut « Active » n'est inventé.
+
+## 5. Résultat final
 
 | Élément | État confirmé |
 |---|---|
@@ -208,7 +226,7 @@ Les journaux montraient aussi le démarrage de la surveillance d'intégrité des
 | Agent en ligne | Confirmé dans `ossec.log` |
 | Statut **Active** dans la liste des agents du Dashboard | **À vérifier** : pas de capture de cette page fournie |
 
-## 5. Captures d'écran — preuves de réalisation
+## 6. Captures d'écran — preuves de réalisation
 
 Quatre captures ont été fournies pendant le dépannage. Elles montrent :
 
@@ -220,7 +238,7 @@ Quatre captures ont été fournies pendant le dépannage. Elles montrent :
 
 Les captures d'origine ont été partagées dans la conversation de dépannage ; **elles ne sont pas encore déposées dans le répertoire GitHub**. Pour les ajouter, placer des fichiers PNG expurgés dans `ap1/wazuh/screenshots/` (par exemple `01-service-stopped.png`, `02-invalid-server-address.png`, `03-service-running.png`, `04-agent-online.png`), puis insérer les liens Markdown correspondants ici. Ne pas inventer de capture du Dashboard si elle n'a pas été prise.
 
-## 6. Commandes de contrôle utiles
+## 7. Commandes de contrôle utiles
 
 **Debian**
 
@@ -241,7 +259,7 @@ Get-Content "C:\Program Files (x86)\ossec-agent\ossec.log" -Tail 20
 Select-String -Path "C:\Program Files (x86)\ossec-agent\wazuh-agent.state" -Pattern "^status"
 ```
 
-## 7. Points de vigilance
+## 8. Points de vigilance
 
 - Surveiller régulièrement l'espace disque pour éviter un nouveau blocage de l'indexer.
 - Vérifier le statut de l'agent dans **Agents management → Summary** du Dashboard.
