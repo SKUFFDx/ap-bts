@@ -2,9 +2,9 @@
 
 ## Objectif
 
-Mettre en service une plateforme de supervision de sécurité **Wazuh** sur un serveur **Debian**, puis connecter un poste **Windows** en tant qu'agent.
+Créer une **VM Debian sur Proxmox**, y déployer les composants **Wazuh Manager, Indexer et Dashboard**, rétablir leur fonctionnement en cas d'incident, puis connecter des agents **Windows, Active Directory et Debian** pour une supervision centralisée.
 
-> **Compte rendu établi à partir des commandes, sorties et captures observées pendant le dépannage (29 octobre 2026).** Les étapes initiales d'installation des paquets ne sont pas toutes disponibles dans l'historique : elles ne sont donc pas inventées.
+> **Sources :** échanges de dépannage et capture matérielle Proxmox du 29 octobre 2026. Les paramètres observés sont distingués des étapes de reproduction proposées. Les commandes exactes de l'installation initiale de Wazuh ne sont pas disponibles.
 
 ## Architecture
 
@@ -22,7 +22,86 @@ Serveur Debian — 10.2.21.7
 
 Le serveur Debian a été administré en SSH et le poste Windows avec PowerShell administrateur.
 
-## 1. Diagnostic du serveur Debian
+## 1. Création de la machine virtuelle Wazuh dans Proxmox
+
+La plateforme Wazuh a été hébergée dans une **machine virtuelle Debian sur Proxmox VE**. La capture fournie de l'onglet **Hardware** de Proxmox permet de relever les paramètres suivants.
+
+| Paramètre Proxmox | Valeur visible sur la capture |
+|---|---|
+| Identifiant VM | **304** (déduit de `vm-304-disk-0`) |
+| Mémoire RAM | **7,91 GiB** |
+| Processeurs | **8 vCPU**, présentés comme **2 sockets × 4 cœurs** |
+| Type CPU / options | `x86-64-v2-AES` |
+| BIOS | `SeaBIOS` |
+| Affichage | `Default` |
+| Type de machine | `i440fx` |
+| Contrôleur SCSI | `VirtIO SCSI single` |
+| Disque principal | **50 Go**, `scsi0`, stockage `Raid5-VMs`, `iothread=1` |
+| Lecteur CD/DVD | `ide2`, ISO `debian-12.15.0-amd64-netinst.iso` |
+| Carte réseau | `net0`, modèle `e1000`, pont `vmbr2`, pare-feu activé, **VLAN 300** |
+
+### Déroulement de la création
+
+1. Dans **Proxmox VE**, créer une VM destinée au serveur Wazuh et lui associer l'image ISO **Debian 12.15.0 amd64 netinst**.
+2. Configurer le matériel selon les valeurs du tableau : 8 vCPU, environ 8 GiB de RAM, disque virtuel de 50 Go, contrôleur VirtIO SCSI, et carte réseau sur `vmbr2` avec le tag VLAN `300`.
+3. Démarrer la VM et procéder à l'installation de Debian depuis l'ISO.
+4. Configurer l'accès réseau et l'administration SSH du serveur Debian. L'adresse utilisée ensuite dans ce projet était **`10.2.21.7`**.
+
+**Précision :** les valeurs matérielles proviennent de la capture Proxmox, mais les clics exacts, les options de partitionnement Debian, la configuration IP et les commandes d'installation de Debian n'ont pas été enregistrés. Les étapes ci-dessus décrivent le déroulement logique de mise en place, et non une transcription vérifiée des actions effectuées.
+
+**Capture à intégrer :** *Proxmox — Hardware de la VM Wazuh (VM 304)*, fournie dans la conversation le 29 octobre 2026. Cette capture n'est pas encore intégrée en tant que fichier image dans le dépôt.
+
+## 2. Installation de Wazuh sur Debian et première mise en service du Dashboard
+
+La machine Debian héberge les trois composants principaux de l'installation tout-en-un :
+
+- **Wazuh Manager** : réception et traitement des données des agents.
+- **Wazuh Indexer** : indexation et stockage des événements.
+- **Wazuh Dashboard** : interface web de supervision.
+
+### Éléments vérifiés pendant le projet
+
+Les services `wazuh-manager`, `wazuh-indexer` et `wazuh-dashboard` étaient installés sur le serveur Debian. Une archive d'installation a été retrouvée à l'emplacement :
+
+```text
+/root/wazuh-install-files.tar
+```
+
+Elle contenait les fichiers de certificats et `wazuh-passwords.txt`, cohérents avec une installation Wazuh ayant généré des identifiants et certificats. **La commande initiale exacte utilisée pour installer Wazuh et sa version ne figurent pas dans l'historique disponible** ; il ne serait pas fiable de les présenter comme des commandes exécutées.
+
+### Mise en route et vérifications des composants
+
+Après installation, les contrôles de services utiles sont :
+
+```bash
+systemctl status wazuh-manager --no-pager
+systemctl status wazuh-indexer --no-pager
+systemctl status wazuh-dashboard --no-pager
+```
+
+Si nécessaire, pour démarrer un composant installé :
+
+```bash
+sudo systemctl start wazuh-manager
+sudo systemctl start wazuh-indexer
+sudo systemctl start wazuh-dashboard
+```
+
+Ces commandes de démarrage sont des **instructions de reproduction**, pas toutes des actions explicitement observées dans la conversation.
+
+### Accès à l'interface web
+
+Le Dashboard était accessible à l'adresse :
+
+```text
+https://10.2.21.7
+```
+
+Le compte d'administration de l'interface Wazuh est distinct du compte `wazuh-wui` utilisé pour l'accès du Dashboard à l'API du Manager. Les secrets restent conservés localement et **ne doivent pas être copiés dans GitHub**.
+
+Le Dashboard a ensuite rencontré des erreurs de disponibilité et de connexion API ; leur diagnostic et leur résolution sont décrits dans les sections suivantes.
+
+## 3. Diagnostic du serveur Debian
 
 ### Symptômes
 
@@ -50,7 +129,7 @@ systemctl status wazuh-manager --no-pager
 
 **Résultat observé :** `active (running)`, avec les processus Python de l'API.
 
-## 2. Restauration du Dashboard et de sa connexion API
+## 4. Restauration du Dashboard et de sa connexion API
 
 Après récupération du Dashboard, l'interface affichait :
 
@@ -126,7 +205,7 @@ systemctl restart wazuh-dashboard
 
 **Résultat confirmé par l'utilisateur :** le Dashboard fonctionnait à nouveau. Adresse utilisée : `https://10.2.21.7`.
 
-## 3. Dépannage de l'agent Windows
+## 5. Dépannage de l'agent Windows
 
 ### Vérification du service
 
@@ -196,7 +275,7 @@ INFO: Security Configuration Assessment scan finished. Duration: 24 seconds.
 
 Les journaux montraient aussi le démarrage de la surveillance d'intégrité des fichiers (**FIM**) et du module **syscollector**.
 
-## 4. Supervision supplémentaire : Active Directory et Debian (29 octobre 2026)
+## 6. Supervision supplémentaire : Active Directory et Debian (29 octobre 2026)
 
 En complément du poste Windows initial, **l'utilisateur a installé des agents Wazuh** sur :
 
@@ -237,7 +316,7 @@ Les commandes exactes d'installation et d'enrôlement, les noms d'hôtes, les ve
 
 Captures recommandées : liste des agents montrant les machines Windows AD et Debian, page de détails de chaque agent et, si configurés, exemples d'événements collectés. Masquer toute information sensible avant publication.
 
-## 5. Résultat final
+## 7. Résultat final
 
 | Élément | État confirmé |
 |---|---|
@@ -249,7 +328,7 @@ Captures recommandées : liste des agents montrant les machines Windows AD et De
 | Agent en ligne | Confirmé dans `ossec.log` |
 | Statut **Active** dans la liste des agents du Dashboard | **À vérifier** : pas de capture de cette page fournie |
 
-## 6. Captures d'écran — preuves de réalisation
+## 8. Captures d'écran — preuves de réalisation
 
 Quatre captures ont été fournies pendant le dépannage. Elles montrent :
 
@@ -261,7 +340,7 @@ Quatre captures ont été fournies pendant le dépannage. Elles montrent :
 
 Les captures d'origine ont été partagées dans la conversation de dépannage ; **elles ne sont pas encore déposées dans le répertoire GitHub**. Pour les ajouter, placer des fichiers PNG expurgés dans `ap1/wazuh/screenshots/` (par exemple `01-service-stopped.png`, `02-invalid-server-address.png`, `03-service-running.png`, `04-agent-online.png`), puis insérer les liens Markdown correspondants ici. Ne pas inventer de capture du Dashboard si elle n'a pas été prise.
 
-## 7. Commandes de contrôle utiles
+## 9. Commandes de contrôle utiles
 
 **Debian**
 
@@ -282,7 +361,7 @@ Get-Content "C:\Program Files (x86)\ossec-agent\ossec.log" -Tail 20
 Select-String -Path "C:\Program Files (x86)\ossec-agent\wazuh-agent.state" -Pattern "^status"
 ```
 
-## 8. Points de vigilance
+## 10. Points de vigilance
 
 - Surveiller régulièrement l'espace disque pour éviter un nouveau blocage de l'indexer.
 - Vérifier le statut de l'agent dans **Agents management → Summary** du Dashboard.
