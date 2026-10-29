@@ -59,6 +59,39 @@ La machine Debian héberge les trois composants principaux de l'installation tou
 - **Wazuh Indexer** : indexation et stockage des événements.
 - **Wazuh Dashboard** : interface web de supervision.
 
+### Installation complète en une seule commande (méthode officielle recommandée pour cette VM)
+
+Pour **reproduire l'installation sur une nouvelle VM Debian 12**, utiliser l'assistant d'installation **tout-en-un** de Wazuh, qui installe et configure **l'indexer, le manager et le dashboard** sur le même serveur :
+
+```bash
+sudo apt update
+sudo apt install -y curl
+curl -sO https://packages.wazuh.com/4.14/wazuh-install.sh
+sudo bash ./wazuh-install.sh -a
+```
+
+À la fin, l'assistant fournit l'URL du Dashboard et les identifiants du compte `admin`. Ouvrir ensuite :
+
+```text
+https://10.2.21.7
+```
+
+Se connecter avec `admin` et le mot de passe généré lors de l'installation. Le certificat initial peut être autosigné : vérifier l'identité du serveur avant d'accepter une exception dans le navigateur.
+
+**Important :** ces commandes proviennent de la [documentation officielle Wazuh — Quickstart](https://documentation.wazuh.com/current/quickstart.html) (version 4.14 au moment de la rédaction). Elles sont ajoutées comme **procédure reproductible**, et non comme transcription des commandes historiques, qui n'ont pas été conservées. **Ne pas relancer l'installation `-a` sur la VM Wazuh existante et fonctionnelle** : elle est destinée à une installation neuve.
+
+### Retrouver les mots de passe générés
+
+L'assistant crée une archive `wazuh-install-files.tar` dans son répertoire d'exécution. Sur notre serveur, elle a été retrouvée dans `/root`.
+
+Pour consulter localement les identifiants, sans les placer dans le dépôt :
+
+```bash
+sudo tar -xOf /root/wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt
+```
+
+**Ne jamais copier cette sortie dans un ticket public, une capture non masquée ou un commit Git.**
+
 ### Éléments vérifiés pendant le projet
 
 Les services `wazuh-manager`, `wazuh-indexer` et `wazuh-dashboard` étaient installés sur le serveur Debian. Une archive d'installation a été retrouvée à l'emplacement :
