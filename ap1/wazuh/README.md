@@ -29,7 +29,7 @@ La plateforme Wazuh a été hébergée dans une **machine virtuelle Debian sur P
 | Paramètre Proxmox | Valeur visible sur la capture |
 |---|---|
 | Identifiant VM | **304** (déduit de `vm-304-disk-0`) |
-| Mémoire RAM | **7,91 GiB** |
+| Mémoire RAM | **8 GB** |
 | Processeurs | **8 vCPU**, présentés comme **2 sockets × 4 cœurs** |
 | Type CPU / options | `x86-64-v2-AES` |
 | BIOS | `SeaBIOS` |
