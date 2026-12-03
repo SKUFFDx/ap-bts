@@ -118,3 +118,43 @@ Suricata n’a pas été configuré pour transférer ses événements à Wazuh. 
 
 - [Documentation Suricata 8.0.3 — sortie EVE JSON](https://docs.suricata.io/en/suricata-8.0.3/output/eve/eve-json-output.html)
 - [Documentation Wazuh — intégration de Suricata](https://documentation.wazuh.com/current/proof-of-concept-guide/integrate-network-ids-suricata.html)
+
+## Campagne de validation du 3 décembre 2026
+
+Les essais se déroulent sur le VLAN 300. Kali Linux (`10.2.21.14`) sert de client de test. La VM Suricata (`10.2.21.12`) surveille son interface `ens18` et héberge le portail Flask. Grafana et Loki sont hébergés sur `10.2.21.13`.
+
+### Détection ICMP depuis Kali
+
+Le SID `1000101` (« LAB - ICMP Reconnaissance Detected ») surveille les requêtes ICMP Echo Request à destination de `$HOME_NET`, avec un seuil configuré à cinq requêtes en dix secondes par IP source. Le test Kali → Suricata a produit des alertes visibles dans Grafana. Il valide la chaîne `eve.json` → Grafana Alloy → Loki → Grafana pour les événements ICMP.
+
+### Portail Flask et vérification des réponses HTTP
+
+Le portail de test Intranet Cambodia utilise Flask 3.1.3. Il écoute sur `10.2.21.12:8080`, avec le mode debug désactivé. À ce stade, le portail est lancé manuellement et dépend du terminal qui l’exécute.
+
+Un accès depuis Kali et une capture locale sur `ens18` avec `tcpdump` ont confirmé la séquence suivante.
+
+| Heure | Réponse observée | Résultat |
+|---|---|---|
+| 11:32:37 | HTTP 401 | Connexion refusée |
+| 11:32:43 | HTTP 200 | Connexion réussie |
+| 11:32:51 | HTTP 401 | Connexion refusée |
+
+Cette séquence établit que la sonde voit les réponses de l’application. Le formulaire utilise HTTP en clair, ce qui expose les données d’authentification à la capture sur ce segment. Le tableau reprend uniquement les statuts et horaires observés.
+
+### Détection des échecs répétés avec le SID 1000103
+
+La règle locale `1000103` (révision 1) inspecte les réponses HTTP établies du portail vers Kali et sélectionne le code `401`. Le seuil configuré est de cinq réponses en soixante secondes par adresse IP de destination, qui correspond ici au client. Les adresses de la règle sont celles du laboratoire lors du test.
+
+Extrait de `/var/log/suricata/fast.log` le 3 décembre 2026 à 11:49:41.
+
+```text
+[1:1000103:1] LAB - HTTP Brute Force Detected [Priority: 1] {TCP} 10.2.21.12:8080 -> 10.2.21.14:53286
+```
+
+L’ordre serveur → client dans l’alerte correspond au sens des réponses HTTP inspectées. Le journal confirme le déclenchement de la signature. Un statut `401` indique un refus d’authentification et peut aussi résulter d’erreurs de saisie légitimes.
+
+### Limites et prochaines étapes
+
+- La VM Suricata voit le trafic de sa propre interface. Le test RDP a confirmé que le port TCP 3389 de Windows 11 était accessible depuis Kali. La détection des échanges entre Kali, Windows et Active Directory reste à valider avec une architecture qui donne à la sonde la visibilité nécessaire.
+- Vérifier le SID `1000103` dans `eve.json`, puis dans Grafana Explore via Loki, sur une période couvrant le test. Après validation, ajouter un panneau comptant les alertes par minute et utiliser le SID pour isoler les événements du scénario.
+- Étudier le passage en IPS dans le laboratoire et valider séparément un éventuel blocage. L’action actuelle est une alerte IDS déclenchée sur la réponse HTTP. Une politique de blocage des requêtes suivantes et un test dédié restent à mettre en place.
